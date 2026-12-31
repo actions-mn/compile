@@ -40,7 +40,7 @@ inputs:
       (WARNING: do know what you are agreeing with!)
     default: ''
   install-fonts:
-    description: 'Skip the font installation process'
+    description: 'Install fonts required by the document'
     default: 'true'
   continue-without-fonts:
     description: 'Continue processing even when fonts are missing'
