@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { CompileCommandManager } from "../src/compile-command-manager.js";
 import type { ICompileSettings } from "../src/compile-settings.js";
-import { mkdirSync, rmSync, writeFileSync, existsSync } from "fs";
-import { join } from "path";
+import { Version } from "../src/version-helper.js";
 
 describe("CompileCommandManager", () => {
+  const modernVersion = Version.parse("1.10.0");
+  const legacyVersion = Version.parse("1.9.0");
+
   const defaultSettings: ICompileSettings = {
     inputFile: "test.adoc",
     type: "iso",
@@ -28,7 +30,7 @@ describe("CompileCommandManager", () => {
   describe("getCompileCommand", () => {
     it("should build basic command with required inputs", () => {
       const manager = new CompileCommandManager(defaultSettings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("metanorma");
       expect(cmd).toContain("compile");
@@ -37,10 +39,34 @@ describe("CompileCommandManager", () => {
       expect(cmd).toContain("iso");
     });
 
+    it("should not append .exe under bundler on windows", () => {
+      const descriptor = Object.getOwnPropertyDescriptor(process, "platform");
+      Object.defineProperty(process, "platform", { value: "win32" });
+      try {
+        const bundled = new CompileCommandManager({
+          ...defaultSettings,
+          useBundler: true,
+        });
+        expect(bundled.getCompileCommand(modernVersion)[0]).toBe("metanorma");
+
+        const standalone = new CompileCommandManager({
+          ...defaultSettings,
+          useBundler: false,
+        });
+        expect(standalone.getCompileCommand(modernVersion)[0]).toBe(
+          "metanorma.exe",
+        );
+      } finally {
+        Object.defineProperty(process, "platform", {
+          value: descriptor?.value,
+        });
+      }
+    });
+
     it("should include extensions when specified", () => {
       const settings = { ...defaultSettings, extensions: "html,doc" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--extensions=html,doc");
     });
@@ -48,7 +74,7 @@ describe("CompileCommandManager", () => {
     it("should include format when specified", () => {
       const settings = { ...defaultSettings, format: "asciidoc" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--format=asciidoc");
     });
@@ -56,7 +82,7 @@ describe("CompileCommandManager", () => {
     it("should include require when specified", () => {
       const settings = { ...defaultSettings, require: "asciidoctor-bibtex" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--require=asciidoctor-bibtex");
     });
@@ -64,38 +90,52 @@ describe("CompileCommandManager", () => {
     it("should handle wrapper flag correctly", () => {
       const settingsTrue = { ...defaultSettings, wrapper: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--wrapper");
-      expect(managerTrue.getCompileCommand()).not.toContain("--no-wrapper");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--wrapper",
+      );
+      expect(managerTrue.getCompileCommand(modernVersion)).not.toContain(
+        "--no-wrapper",
+      );
 
       const settingsFalse = { ...defaultSettings, wrapper: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--no-wrapper");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--no-wrapper",
+      );
     });
 
     it("should handle asciimath flag correctly", () => {
       const settingsTrue = { ...defaultSettings, asciimath: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--asciimath");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--asciimath",
+      );
 
       const settingsFalse = { ...defaultSettings, asciimath: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--no-asciimath");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--no-asciimath",
+      );
     });
 
     it("should handle datauriimage flag correctly", () => {
       const settingsTrue = { ...defaultSettings, datauriimage: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--datauriimage");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--datauriimage",
+      );
 
       const settingsFalse = { ...defaultSettings, datauriimage: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--no-datauriimage");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--no-datauriimage",
+      );
     });
 
     it("should include relaton when specified", () => {
       const settings = { ...defaultSettings, relaton: "relaton.xml" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--relaton=relaton.xml");
     });
@@ -103,7 +143,7 @@ describe("CompileCommandManager", () => {
     it("should include extract when specified", () => {
       const settings = { ...defaultSettings, extract: "./extracted" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--extract=./extracted");
     });
@@ -111,7 +151,7 @@ describe("CompileCommandManager", () => {
     it("should include output-dir when specified", () => {
       const settings = { ...defaultSettings, outputDir: "./output" };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("--output-dir=./output");
     });
@@ -119,33 +159,55 @@ describe("CompileCommandManager", () => {
     it("should handle agree-to-terms flag correctly", () => {
       const settingsTrue = { ...defaultSettings, agreeToTerms: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--agree-to-terms");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--agree-to-terms",
+      );
 
       const settingsFalse = { ...defaultSettings, agreeToTerms: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--no-agree-to-terms");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--no-agree-to-terms",
+      );
     });
 
     it("should handle install-fonts flag correctly", () => {
       const settingsTrue = { ...defaultSettings, installFonts: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--install-fonts");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--install-fonts",
+      );
 
       const settingsFalse = { ...defaultSettings, installFonts: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--no-install-fonts");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--no-install-fonts",
+      );
+    });
+
+    it("should use legacy install-fonts flag on old metanorma versions", () => {
+      const settingsTrue = { ...defaultSettings, installFonts: true };
+      const managerTrue = new CompileCommandManager(settingsTrue);
+      expect(managerTrue.getCompileCommand(legacyVersion)).toContain(
+        "--no-no-install-fonts",
+      );
+
+      const settingsFalse = { ...defaultSettings, installFonts: false };
+      const managerFalse = new CompileCommandManager(settingsFalse);
+      expect(managerFalse.getCompileCommand(legacyVersion)).toContain(
+        "--no-install-fonts",
+      );
     });
 
     it("should handle continue-without-fonts flag correctly", () => {
       const settingsTrue = { ...defaultSettings, continueWithoutFonts: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain(
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
         "--continue-without-fonts",
       );
 
       const settingsFalse = { ...defaultSettings, continueWithoutFonts: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain(
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
         "--no-continue-without-fonts",
       );
     });
@@ -153,11 +215,15 @@ describe("CompileCommandManager", () => {
     it("should handle no-progress flag correctly (inverted logic)", () => {
       const settingsTrue = { ...defaultSettings, noProgress: true };
       const managerTrue = new CompileCommandManager(settingsTrue);
-      expect(managerTrue.getCompileCommand()).toContain("--no-progress");
+      expect(managerTrue.getCompileCommand(modernVersion)).toContain(
+        "--no-progress",
+      );
 
       const settingsFalse = { ...defaultSettings, noProgress: false };
       const managerFalse = new CompileCommandManager(settingsFalse);
-      expect(managerFalse.getCompileCommand()).toContain("--progress");
+      expect(managerFalse.getCompileCommand(modernVersion)).toContain(
+        "--progress",
+      );
     });
 
     it("should build complete command with all options", () => {
@@ -181,7 +247,7 @@ describe("CompileCommandManager", () => {
         workspacePath: "/github/workspace",
       };
       const manager = new CompileCommandManager(settings);
-      const cmd = manager.getCompileCommand();
+      const cmd = manager.getCompileCommand(modernVersion);
 
       expect(cmd).toContain("metanorma");
       expect(cmd).toContain("compile");

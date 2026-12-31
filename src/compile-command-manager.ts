@@ -1,7 +1,7 @@
 import { exec } from "@actions/exec";
 import { info, exportVariable } from "@actions/core";
 import type { ICompileSettings } from "./compile-settings.js";
-import { Version } from "./version-helper.js";
+import { Version, MINIMUM_MODERN_VERSION } from "./version-helper.js";
 
 export class CompileCommandManager {
   constructor(private readonly settings: ICompileSettings) {}
@@ -40,7 +40,7 @@ export class CompileCommandManager {
     );
   }
 
-  getCompileCommand(): string[] {
+  getCompileCommand(version: Version): string[] {
     const cmd = this.getCommand();
     const args: string[] = ["compile", this.settings.inputFile];
 
@@ -89,10 +89,16 @@ export class CompileCommandManager {
       this.settings.agreeToTerms ? "--agree-to-terms" : "--no-agree-to-terms",
     );
 
-    // Font installation flags (version-dependent, but we use simpler approach here)
-    args.push(
-      this.settings.installFonts ? "--install-fonts" : "--no-install-fonts",
-    );
+    // Font installation flags (version-dependent)
+    if (this.settings.installFonts) {
+      if (version.lt(MINIMUM_MODERN_VERSION)) {
+        args.push("--no-no-install-fonts");
+      } else {
+        args.push("--install-fonts");
+      }
+    } else {
+      args.push("--no-install-fonts");
+    }
     args.push(
       this.settings.continueWithoutFonts
         ? "--continue-without-fonts"
@@ -110,7 +116,7 @@ export class CompileCommandManager {
     this.settings.metanormaVersion = version.toString();
     info(`Metanorma version: ${version}`);
 
-    const cmdArray = this.getCompileCommand();
+    const cmdArray = this.getCompileCommand(version);
     info(`Executing: ${cmdArray.join(" ")}`);
 
     const workDir = this.settings.workspacePath;
@@ -133,6 +139,13 @@ export class CompileCommandManager {
   }
 
   private getCommand(): string {
+    // Under bundler the command must be the gem binstub name: bundler
+    // resolves `metanorma` to the `metanorma.bat` wrapper RubyGems
+    // generates on Windows, and there is no `metanorma.exe`. The .exe
+    // suffix only applies to the standalone metanorma distribution.
+    if (this.settings.useBundler) {
+      return "metanorma";
+    }
     const isWindows = process.platform === "win32";
     return isWindows ? "metanorma.exe" : "metanorma";
   }
