@@ -1,6 +1,6 @@
 {
   "name": "metanorma-compile",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "description": "Compile a Metanorma document from source",
   "main": "dist/index.js",
   "engines": {

@@ -5,12 +5,13 @@ on:
     inputs:
       next_version:
         description: |
-          Next version. Values: x.y.z, major, minor, patch. Defaults to patch.
+          Next version. Values: 1.x.y, minor, patch, skip. Defaults to patch.
         required: false
         default: 'patch'
 
 permissions:
   contents: write
+  pull-requests: write
   id-token: write
 
 jobs:
@@ -19,3 +20,5 @@ jobs:
     with:
       next_version: ${{ inputs.next_version }}
       create_release: true
+    secrets:
+      release_token: ${{ secrets.METANORMA_CI_PAT_TOKEN }}
