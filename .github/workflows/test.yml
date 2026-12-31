@@ -22,7 +22,7 @@ jobs:
     name: Lint Action YAML
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: |
           sudo apt-get install yamllint
           yamllint action.yml
@@ -37,15 +37,15 @@ jobs:
     needs: lint-test
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Checkout test data
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-iso
           path: test-docs
 
-      - uses: actions-mn/setup@v3
+      - uses: actions-mn/setup@v1
 
       - name: Test compile with html extension
         uses: ./
@@ -81,10 +81,10 @@ jobs:
     needs: lint-test
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Checkout test data
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-iso
           path: test-docs
@@ -122,10 +122,10 @@ jobs:
       image: metanorma/metanorma:latest
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Checkout test data
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-iso
           path: test-docs
@@ -153,15 +153,15 @@ jobs:
     needs: lint-test
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Checkout test data
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-iso
           path: test-docs
 
-      - uses: actions-mn/setup@v3
+      - uses: actions-mn/setup@v1
 
       - name: Test with wrapper option
         uses: ./
@@ -230,9 +230,9 @@ jobs:
     needs: lint-test
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions-mn/setup@v3
+      - uses: actions-mn/setup@v1
 
       - name: Test path traversal rejection
         uses: ./
@@ -257,15 +257,15 @@ jobs:
     needs: lint-test
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Checkout test data
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: metanorma/mn-samples-iso
           path: test-docs
 
-      - uses: actions-mn/setup@v3
+      - uses: actions-mn/setup@v1
 
       - name: Test action with output verification
         id: compile
