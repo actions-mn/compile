@@ -1,5 +1,9 @@
 name: metanorma-compile
 description: Compile to a metanorma document
+author: 'actions-mn'
+branding:
+  icon: 'terminal'
+  color: 'blue'
 inputs:
   input-file:
     description: Source file to compile
